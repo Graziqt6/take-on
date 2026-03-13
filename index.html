@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Take On — Battle of Nations</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: #0f0f13; color: #f0f0f0; min-height: 100vh; }
+    .screen { display: none; padding: 1.5rem 1rem; max-width: 600px; margin: 0 auto; }
+    .screen.active { display: block; }
+    .page-title { font-size: 28px; font-weight: 600; margin-bottom: 4px; }
+    .page-sub { font-size: 14px; color: #888; margin-bottom: 1.5rem; }
+    .nation-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+    .nation-btn { background: #1a1a24; border: 1px solid #2a2a3a; border-radius: 12px; padding: 1rem; cursor: pointer; text-align: center; transition: border-color 0.15s, background 0.15s; }
+    .nation-btn:hover { border-color: #7F77DD; background: #22223a; }
+    .nation-flag { font-size: 36px; display: block; margin-bottom: 8px; }
+    .nation-name { font-size: 13px; font-weight: 500; color: #f0f0f0; }
+    .battle-arena { display: grid; grid-template-columns: 1fr 40px 1fr; gap: 8px; align-items: start; margin: 1rem 0; }
+    .side-label { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+    .fighter-card { background: #1a1a24; border: 1px solid #2a2a3a; border-radius: 12px; padding: 1rem; text-align: center; }
+    .fighter-avatar { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; margin: 0 auto 8px; background: #22223a; }
+    .fighter-name { font-size: 12px; font-weight: 600; color: #f0f0f0; margin-bottom: 8px; }
+    .stat-row { display: flex; justify-content: space-between; margin-bottom: 3px; }
+    .stat-label { font-size: 10px; color: #666; }
+    .stat-val { font-size: 10px; font-weight: 600; color: #f0f0f0; }
+    .stat-bar { height: 3px; background: #2a2a3a; border-radius: 2px; margin-bottom: 6px; overflow: hidden; }
+    .stat-fill { height: 100%; border-radius: 2px; background: #7F77DD; }
+    .vs-badge { display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: #555; padding-top: 56px; }
+    .hp-bar-wrap { margin: 6px 0 8px; }
+    .hp-label { display: flex; justify-content: space-between; margin-bottom: 3px; }
+    .hp-text { font-size: 10px; color: #666; }
+    .hp-bar { height: 5px; background: #2a2a3a; border-radius: 3px; overflow: hidden; }
+    .hp-fill { height: 100%; border-radius: 3px; background: #1D9E75; transition: width 0.4s; }
+    .hp-fill.low { background: #E24B4A; }
+    .hand-section { margin-top: 1rem; }
+    .hand-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; margin-top: 8px; }
+    .hand-card { background: #1a1a24; border: 1px solid #2a2a3a; border-radius: 10px; padding: 10px 8px; cursor: pointer; text-align: center; transition: border-color 0.15s, transform 0.1s; }
+    .hand-card:hover { border-color: #7F77DD; transform: translateY(-2px); }
+    .hand-card.selected { border: 2px solid #7F77DD; background: #22223a; }
+    .hand-card.used { opacity: 0.35; pointer-events: none; }
+    .card-icon { font-size: 20px; margin-bottom: 4px; }
+    .card-name { font-size: 10px; font-weight: 600; color: #f0f0f0; margin-bottom: 2px; }
+    .card-atk { font-size: 10px; color: #888; }
+    .log-box { background: #13131a; border: 1px solid #2a2a3a; border-radius: 10px; padding: 10px 12px; margin-top: 1rem; min-height: 60px; max-height: 100px; overflow-y: auto; }
+    .log-entry { font-size: 12px; color: #777; line-height: 1.7; }
+    .log-entry.highlight { color: #f0f0f0; font-weight: 500; }
+    .action-row { display: flex; gap: 8px; margin-top: 1rem; flex-wrap: wrap; }
+    button { background: transparent; border: 1px solid #3a3a4a; border-radius: 8px; color: #f0f0f0; font-size: 13px; padding: 8px 16px; cursor: pointer; transition: background 0.15s; }
+    button:hover { background: #1a1a24; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.primary { border-color: #7F77DD; color: #AFA9EC; }
+    button.primary:hover:not(:disabled) { background: #22223a; }
+    .result-box { text-align: center; padding: 3rem 1rem; }
+    .result-title { font-size: 28px; font-weight: 600; margin-bottom: 8px; }
+    .result-sub { font-size: 14px; color: #888; margin-bottom: 2rem; }
+    .badge { display: inline-block; font-size: 11px; padding: 3px 10px; border-radius: 20px; background: #22223a; color: #AFA9EC; border: 1px solid #3a3a4a; margin-bottom: 1rem; }
+    header { padding: 1rem; max-width: 600px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #1a1a24; }
+    header .logo { font-size: 16px; font-weight: 600; color: #f0f0f0; }
+    header .built { font-size: 11px; color: #444; }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="logo">Take On</span>
+  <span class="built">Built on Base · Vibecoded with Claude</span>
+</header>
+
+<div id="screen-nation" class="screen active">
+  <br>
+  <p class="page-title">Battle of Nations</p>
+  <p class="page-sub">Choose your nation and take on the world</p>
+  <div class="nation-grid" id="nation-grid"></div>
+</div>
+
+<div id="screen-battle" class="screen">
+  <br>
+  <p class="page-title" id="battle-title">Battle</p>
+  <p class="page-sub" id="battle-sub">Select a card and attack!</p>
+  <div class="battle-arena">
+    <div>
+      <p class="side-label">You</p>
+      <div class="fighter-card">
+        <div class="fighter-avatar" id="player-avatar"></div>
+        <p class="fighter-name" id="player-name">-</p>
+        <div class="hp-bar-wrap">
+          <div class="hp-label"><span class="hp-text">HP</span><span class="hp-text" id="player-hp-text">100</span></div>
+          <div class="hp-bar"><div class="hp-fill" id="player-hp-fill" style="width:100%"></div></div>
+        </div>
+        <div class="stat-row"><span class="stat-label">ATK</span><span class="stat-val" id="player-atk">-</span></div>
+        <div class="stat-bar"><div class="stat-fill" id="player-atk-bar" style="width:50%"></div></div>
+        <div class="stat-row"><span class="stat-label">DEF</span><span class="stat-val" id="player-def">-</span></div>
+        <div class="stat-bar"><div class="stat-fill" id="player-def-bar" style="width:50%"></div></div>
+      </div>
+    </div>
+    <div class="vs-badge">VS</div>
+    <div>
+      <p class="side-label">Bot</p>
+      <div class="fighter-card">
+        <div class="fighter-avatar" id="bot-avatar"></div>
+        <p class="fighter-name" id="bot-name">-</p>
+        <div class="hp-bar-wrap">
+          <div class="hp-label"><span class="hp-text">HP</span><span class="hp-text" id="bot-hp-text">100</span></div>
+          <div class="hp-bar"><div class="hp-fill" id="bot-hp-fill" style="width:100%"></div></div>
+        </div>
+        <div class="stat-row"><span class="stat-label">ATK</span><span class="stat-val" id="bot-atk">-</span></div>
+        <div class="stat-bar"><div class="stat-fill" id="bot-atk-bar" style="width:50%"></div></div>
+        <div class="stat-row"><span class="stat-label">DEF</span><span class="stat-val" id="bot-def">-</span></div>
+        <div class="stat-bar"><div class="stat-fill" id="bot-def-bar" style="width:50%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hand-section">
+    <p class="side-label">Your hand — tap a card to play it</p>
+    <div class="hand-cards" id="hand-cards"></div>
+  </div>
+
+  <div class="log-box" id="log-box">
+    <p class="log-entry">Battle starts! Pick a card to attack.</p>
+  </div>
+
+  <div class="action-row">
+    <button class="primary" id="btn-attack" onclick="doAttack()" disabled>Attack</button>
+    <button onclick="showNation()">Back to nations</button>
+  </div>
+</div>
+
+<div id="screen-result" class="screen">
+  <div class="result-box">
+    <p class="result-title" id="result-title">Victory!</p>
+    <p class="result-sub" id="result-sub">Your nation conquered the battle.</p>
+    <div class="action-row" style="justify-content:center">
+      <button class="primary" onclick="showNation()">Play again</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const nations = [
+    { name: "Indonesia", flag: "🇮🇩", cards: [
+      { name: "Soekarno", icon: "👑", atk: 85, def: 70 },
+      { name: "Gajah Mada", icon: "⚔️", atk: 90, def: 65 },
+      { name: "Cut Nyak Dien", icon: "🌺", atk: 75, def: 80 },
+      { name: "Diponegoro", icon: "🗡️", atk: 80, def: 75 }
+    ]},
+    { name: "Japan", flag: "🇯🇵", cards: [
+      { name: "Nobunaga", icon: "🔥", atk: 92, def: 60 },
+      { name: "Miyamoto", icon: "🥷", atk: 88, def: 68 },
+      { name: "Tokugawa", icon: "🏯", atk: 72, def: 88 },
+      { name: "Himiko", icon: "🌙", atk: 78, def: 82 }
+    ]},
+    { name: "Brazil", flag: "🇧🇷", cards: [
+      { name: "Tiradentes", icon: "✊", atk: 80, def: 72 },
+      { name: "Pelé", icon: "⚽", atk: 95, def: 55 },
+      { name: "Zumbi", icon: "🛡️", atk: 82, def: 78 },
+      { name: "Santos Dumont", icon: "✈️", atk: 70, def: 85 }
+    ]},
+    { name: "Egypt", flag: "🇪🇬", cards: [
+      { name: "Cleopatra", icon: "🐍", atk: 78, def: 88 },
+      { name: "Ramesses II", icon: "🏺", atk: 91, def: 70 },
+      { name: "Saladin", icon: "🌙", atk: 86, def: 74 },
+      { name: "Nefertiti", icon: "👁️", atk: 73, def: 90 }
+    ]},
+    { name: "USA", flag: "🇺🇸", cards: [
+      { name: "Washington", icon: "🦅", atk: 83, def: 77 },
+      { name: "Lincoln", icon: "🎩", atk: 76, def: 86 },
+      { name: "Harriet T.", icon: "⭐", atk: 80, def: 80 },
+      { name: "Tesla", icon: "⚡", atk: 88, def: 65 }
+    ]},
+    { name: "China", flag: "🇨🇳", cards: [
+      { name: "Sun Tzu", icon: "📜", atk: 87, def: 82 },
+      { name: "Mulan", icon: "🗡️", atk: 89, def: 71 },
+      { name: "Confucius", icon: "☯️", atk: 68, def: 92 },
+      { name: "Zheng He", icon: "⛵", atk: 79, def: 79 }
+    ]}
+  ];
+
+  let playerNation, botNation, playerCard, botCard, playerHP, botHP, selectedCard, battleOver;
+
+  function showNation() {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-nation').classList.add('active');
+    const grid = document.getElementById('nation-grid');
+    grid.innerHTML = '';
+    nations.forEach((n, i) => {
+      const btn = document.createElement('div');
+      btn.className = 'nation-btn';
+      btn.innerHTML = '<span class="nation-flag">' + n.flag + '</span><span class="nation-name">' + n.name + '</span>';
+      btn.onclick = () => startBattle(i);
+      grid.appendChild(btn);
+    });
+  }
+
+  function startBattle(nationIdx) {
+    playerNation = nations[nationIdx];
+    let botIdx = Math.floor(Math.random() * nations.length);
+    while (botIdx === nationIdx) botIdx = Math.floor(Math.random() * nations.length);
+    botNation = nations[botIdx];
+    playerCard = playerNation.cards[0];
+    botCard = botNation.cards[Math.floor(Math.random() * botNation.cards.length)];
+    playerHP = 100; botHP = 100; battleOver = false; selectedCard = null;
+
+    document.getElementById('battle-title').textContent = playerNation.flag + ' ' + playerNation.name + ' vs ' + botNation.flag + ' ' + botNation.name;
+    document.getElementById('battle-sub').textContent = 'Select a card from your hand and attack!';
+    setFighter('player', playerCard);
+    setFighter('bot', botCard);
+    updateHP('player', playerHP);
+    updateHP('bot', botHP);
+
+    const hand = document.getElementById('hand-cards');
+    hand.innerHTML = '';
+    playerNation.cards.forEach((c, i) => {
+      const el = document.createElement('div');
+      el.className = 'hand-card';
+      el.id = 'hand-' + i;
+      el.innerHTML = '<div class="card-icon">' + c.icon + '</div><p class="card-name">' + c.name + '</p><p class="card-atk">ATK ' + c.atk + '</p>';
+      el.onclick = () => selectCard(i, c, el);
+      hand.appendChild(el);
+    });
+
+    document.getElementById('log-box').innerHTML = '<p class="log-entry">Battle starts! ' + playerNation.flag + ' vs ' + botNation.flag + ' — pick a card to attack.</p>';
+    document.getElementById('btn-attack').disabled = true;
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-battle').classList.add('active');
+  }
+
+  function setFighter(side, card) {
+    document.getElementById(side + '-avatar').textContent = card.icon;
+    document.getElementById(side + '-name').textContent = card.name;
+    document.getElementById(side + '-atk').textContent = card.atk;
+    document.getElementById(side + '-def').textContent = card.def;
+    document.getElementById(side + '-atk-bar').style.width = card.atk + '%';
+    document.getElementById(side + '-def-bar').style.width = card.def + '%';
+  }
+
+  function selectCard(i, card, el) {
+    if (battleOver) return;
+    document.querySelectorAll('.hand-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedCard = { idx: i, card };
+    playerCard = card;
+    setFighter('player', card);
+    document.getElementById('btn-attack').disabled = false;
+  }
+
+  function doAttack() {
+    if (!selectedCard || battleOver) return;
+    document.getElementById('btn-attack').disabled = true;
+    const dmgToBot = Math.max(5, Math.round(selectedCard.card.atk - botCard.def * 0.4 + Math.random() * 15));
+    const dmgToPlayer = Math.max(5, Math.round(botCard.atk - playerCard.def * 0.4 + Math.random() * 15));
+    botHP = Math.max(0, botHP - dmgToBot);
+    playerHP = Math.max(0, playerHP - dmgToPlayer);
+    addLog(playerNation.flag + ' ' + selectedCard.card.name + ' deals ' + dmgToBot + ' damage!', true);
+    addLog(botNation.flag + ' ' + botCard.name + ' counters for ' + dmgToPlayer + ' damage.');
+    document.getElementById('hand-' + selectedCard.idx).classList.add('used');
+    selectedCard = null;
+    updateHP('player', playerHP);
+    updateHP('bot', botHP);
+    if (botHP <= 0 || playerHP <= 0) {
+      battleOver = true;
+      setTimeout(() => showResult(botHP <= 0), 600);
+      return;
+    }
+    const botNextCard = botNation.cards[Math.floor(Math.random() * botNation.cards.length)];
+    botCard = botNextCard;
+    setFighter('bot', botCard);
+    addLog('Bot switched to ' + botCard.icon + ' ' + botCard.name + '.');
+    document.getElementById('btn-attack').disabled = false;
+  }
+
+  function updateHP(side, hp) {
+    document.getElementById(side + '-hp-text').textContent = hp;
+    const fill = document.getElementById(side + '-hp-fill');
+    fill.style.width = hp + '%';
+    fill.className = 'hp-fill' + (hp < 30 ? ' low' : '');
+  }
+
+  function addLog(msg, highlight) {
+    const box = document.getElementById('log-box');
+    const p = document.createElement('p');
+    p.className = 'log-entry' + (highlight ? ' highlight' : '');
+    p.textContent = msg;
+    box.appendChild(p);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function showResult(playerWon) {
+    document.getElementById('result-title').textContent = playerWon ? 'Victory! ' + playerNation.flag : 'Defeated ' + botNation.flag;
+    document.getElementById('result-sub').textContent = playerWon
+      ? playerNation.name + ' conquers ' + botNation.name + '! Your legends proved unstoppable.'
+      : botNation.name + ' overpowered you. Try again!';
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-result').classList.add('active');
+  }
+
+  showNation();
+</script>
+</body>
+</html>
